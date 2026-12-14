@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="Market" />
+  <title>Android Market 2010</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; font-family: Helvetica, Arial, sans-serif; background: #000; }
+    #device { display: flex; flex-direction: column; width: 100%; height: 100%; background: #f2f2f2; position: relative; }
+    #status-bar { height: 26px; background: linear-gradient(180deg, #2b2b2b 0%, #0a0a0a 100%); color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; font-size: 13px; font-weight: bold; z-index: 50; border-bottom: 1px solid #000; cursor: pointer; }
+    .status-left, .status-right { display: flex; align-items: center; gap: 6px; }
+    .status-icon { height: 16px; width: auto; }
+    .signal-3g { font-size: 10px; color: #9be01e; border: 1px solid #9be01e; padding: 0 3px; border-radius: 2px; line-height: 13px; }
+    .battery { width: 18px; height: 10px; border: 1px solid #ccc; padding: 1px; position: relative; display: flex; align-items: center; }
+    .battery::after { content: ""; position: absolute; right: -3px; width: 2px; height: 5px; background: #ccc; }
+    .battery-fill { width: 85%; height: 100%; background: #84b818; }
+    #notif-shade { position: absolute; top: 26px; left: 0; right: 0; background: rgba(20, 20, 20, 0.96); color: #fff; z-index: 100; max-height: 0; overflow: hidden; transition: max-height 0.25s ease; border-bottom: 3px solid #7cb305; }
+    #notif-shade.open { max-height: 360px; }
+    .notif-header { background: #222; padding: 8px 12px; font-size: 13px; color: #aaa; display: flex; justify-content: space-between; border-bottom: 1px solid #333; }
+    .notif-item { padding: 10px 12px; border-bottom: 1px solid #333; display: flex; align-items: center; gap: 10px; font-size: 13px; }
+    .progress-track { width: 100%; height: 8px; background: #333; border-radius: 4px; overflow: hidden; margin-top: 5px; }
+    .progress-bar { height: 100%; background: linear-gradient(90deg, #65940e, #9be01e); width: 0%; transition: width 0.2s linear; }
+    .shade-handle { height: 18px; background: #1a1a1a; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .shade-handle::before { content: ""; width: 40px; height: 4px; background: #666; border-radius: 2px; }
+    #market-header { height: 48px; background: linear-gradient(180deg, #95c922 0%, #7cb305 55%, #65940e 100%); display: flex; align-items: center; justify-content: space-between; padding: 0 10px; border-bottom: 2px solid #4d7307; box-shadow: 0 2px 4px rgba(0,0,0,0.25); z-index: 20; }
+    .header-left { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .header-logo { width: 30px; height: 30px; object-fit: contain; }
+    .header-title { color: #fff; font-size: 20px; font-weight: bold; text-shadow: 0 -1px 1px rgba(0,0,0,0.45); }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
+    .header-btn { background: rgba(0,0,0,0.15); border: 1px solid rgba(255,255,255,0.25); border-radius: 4px; padding: 5px 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .header-btn:active { background: rgba(0,0,0,0.35); }
+    .header-btn img { width: 22px; height: 22px; }
+    #search-bar { display: none; background: #e5e5e5; padding: 8px 10px; border-bottom: 1px solid #bbb; gap: 8px; }
+    #search-bar.active { display: flex; }
+    #search-input { flex: 1; padding: 8px 10px; font-size: 16px; border: 1px solid #999; border-radius: 4px; outline: none; user-select: text; -webkit-user-select: text; }
+    #search-clear { padding: 0 12px; background: linear-gradient(180deg, #fff, #dcdcdc); border: 1px solid #999; border-radius: 4px; font-weight: bold; color: #333; }
+    #content { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #fff; }
+    .featured-carousel { background: linear-gradient(180deg, #2c2c2c 0%, #161616 100%); padding: 14px 10px 18px; display: flex; align-items: center; justify-content: center; gap: 10px; overflow-x: auto; border-bottom: 1px solid #999; }
+    .promo-card { border-radius: 6px; overflow: hidden; position: relative; box-shadow: 0 4px 10px rgba(0,0,0,0.6); border: 1px solid #555; flex-shrink: 0; cursor: pointer; }
+    .promo-card.side { width: 130px; height: 78px; opacity: 0.85; }
+    .promo-card.center { width: 210px; height: 112px; border: 2px solid #9be01e; }
+    .promo-bg { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding: 8px; color: #fff; font-weight: bold; text-shadow: 0 1px 3px #000; }
+    .promo-tag { font-size: 10px; text-transform: uppercase; color: #b8f53d; }
+    .nav-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; background: #ececec; border-bottom: 1px solid #c5c5c5; }
+    .tactile-btn { background: linear-gradient(180deg, #ffffff 0%, #e4e4e4 50%, #d2d2d2 100%); border: 1px solid #a6a6a6; border-radius: 5px; padding: 10px 6px; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 14px; font-weight: bold; color: #222; box-shadow: 0 1px 2px rgba(0,0,0,0.12); cursor: pointer; }
+    .tactile-btn.active { background: linear-gradient(180deg, #8ec41d 0%, #6d9e08 100%); color: #fff; border-color: #4d7307; text-shadow: 0 -1px 0 rgba(0,0,0,0.4); }
+    .tactile-btn img { width: 22px; height: 22px; }
+    .section-bar { background: linear-gradient(180deg, #f4f4f4 0%, #e2e2e2 100%); padding: 6px 12px; font-size: 12px; font-weight: bold; color: #444; text-transform: uppercase; border-bottom: 1px solid #ccc; display: flex; justify-content: space-between; }
+    .app-row { display: flex; align-items: center; padding: 10px 12px; border-bottom: 1px solid #d8d8d8; background: #fff; cursor: pointer; }
+    .app-row:active { background: #e9f5d0; }
+    .app-icon { width: 50px; height: 50px; border-radius: 9px; margin-right: 12px; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: bold; color: #fff; box-shadow: inset 0 1px 1px rgba(255,255,255,0.6), 0 2px 3px rgba(0,0,0,0.25); flex-shrink: 0; }
+    .app-info { flex: 1; min-width: 0; }
+    .app-title { font-size: 16px; font-weight: bold; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .app-dev { font-size: 12px; color: #666; margin: 2px 0 4px; }
+    .stars { display: flex; align-items: center; gap: 2px; }
+    .stars img { width: 13px; height: 13px; }
+    .app-price { font-size: 14px; font-weight: bold; color: #65940e; margin-left: 10px; text-align: right; }
+    .app-price.installed { color: #555; font-size: 12px; }
+    .details-top { display: flex; padding: 14px; background: linear-gradient(180deg, #f8f8f8 0%, #eaeaea 100%); border-bottom: 1px solid #ccc; align-items: center; }
+    .details-actions { padding: 10px 14px; background: #f2f2f2; border-bottom: 1px solid #ccc; display: flex; gap: 10px; }
+    .btn-install { flex: 1; padding: 11px; font-size: 16px; font-weight: bold; color: #fff; text-shadow: 0 -1px 1px rgba(0,0,0,0.4); background: linear-gradient(180deg, #95c922 0%, #65940e 100%); border: 1px solid #4d7307; border-radius: 5px; cursor: pointer; }
+    .btn-install:active { background: #557d0b; }
+    .btn-secondary { padding: 11px 16px; font-size: 15px; font-weight: bold; color: #333; background: linear-gradient(180deg, #fff 0%, #d4d4d4 100%); border: 1px solid #999; border-radius: 5px; cursor: pointer; }
+    .screenshots-strip { display: flex; gap: 10px; padding: 12px 14px; overflow-x: auto; background: #222; border-bottom: 1px solid #ccc; }
+    .screenshot-box { width: 150px; height: 220px; border-radius: 4px; border: 2px solid #555; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; font-weight: bold; text-align: center; padding: 10px; font-size: 13px; }
+    .details-body { padding: 14px; font-size: 14px; line-height: 1.45; color: #222; }
+    .review-box { margin-top: 12px; padding: 10px; background: #f7f7f7; border: 1px solid #ddd; border-radius: 4px; }
+    .perm-header { background: #333; color: #fff; padding: 12px 14px; font-size: 16px; font-weight: bold; }
+    .perm-item { padding: 12px 14px; border-bottom: 1px solid #ddd; }
+    .perm-title { font-weight: bold; color: #111; font-size: 14px; }
+    .perm-desc { color: #666; font-size: 12px; margin-top: 3px; }
+    #capacitive-bar { height: 46px; background: linear-gradient(180deg, #1f1f1f 0%, #080808 100%); border-top: 1px solid #3a3a3a; display: grid; grid-template-columns: repeat(4, 1fr); z-index: 50; }
+    .cap-btn { display: flex; align-items: center; justify-content: center; color: #d8d8d8; font-size: 13px; font-weight: bold; letter-spacing: 0.5px; cursor: pointer; border-right: 1px solid #1a1a1a; }
+    .cap-btn:active { background: #333; color: #9be01e; }
+    .cap-btn img { height: 20px; filter: brightness(1.3); }
+  </style>
+</head>
+<body>
+  <div id="device">
+    <div id="status-bar" onclick="toggleShade()">
+      <div class="status-left">
+        <img id="status-dl-icon" class="status-icon" src="Vending/res/drawable-hdpi/stat_sys_install_complete.png" style="display:none;" onerror="this.style.display='none'" />
+        <span id="status-ticker" style="font-size:12px; color:#ddd;">Android Market</span>
+      </div>
+      <div class="status-right">
+        <span class="signal-3g">3G</span>
+        <span style="font-size:11px; color:#9be01e;">▲▼</span>
+        <div class="battery"><div class="battery-fill"></div></div>
+        <span id="clock">09:38</span>
+      </div>
+    </div>
+
+    <div id="notif-shade">
+      <div class="notif-header">
+        <span>Notifications</span>
+        <span style="color:#9be01e; cursor:pointer;" onclick="clearNotifications()">Clear</span>
+      </div>
+      <div id="notif-list">
+        <div class="notif-item" style="color:#888;">No active downloads</div>
+      </div>
+      <div class="shade-handle" onclick="toggleShade()"></div>
+    </div>
+
+    <div id="market-header">
+      <div class="header-left" onclick="goHome()">
+        <img class="header-logo" src="Vending/res/drawable-hdpi/ic_menu_market_normal.png" onerror="this.outerHTML='<span style=\'font-size:24px;\'>🛍️</span>'" />
+        <span class="header-title" id="header-title">Market</span>
+      </div>
+      <div class="header-actions">
+        <div class="header-btn" onclick="switchTab('myapps')" title="My Apps">
+          <img src="Vending/res/drawable-hdpi/ic_menu_myapps_market_home_normal.png" onerror="this.outerHTML='<span style=\'color:#fff;font-size:13px;font-weight:bold;\'>My Apps</span>'" />
+        </div>
+        <div class="header-btn" onclick="toggleSearch()" title="Search">
+          <img src="Vending/res/drawable-hdpi/ic_menu_search_market_home_normal.png" onerror="this.outerHTML='<span style=\'color:#fff;font-size:16px;\'>🔍</span>'" />
+        </div>
+      </div>
+    </div>
+
+    <div id="search-bar">
+      <input type="text" id="search-input" placeholder="Search Android Market..." oninput="handleSearch(this.value)" />
+      <button id="search-clear" onclick="clearSearch()">✕</button>
+    </div>
+
+    <div id="content"></div>
+
+    <div id="capacitive-bar">
+      <div class="cap-btn" onclick="toggleShade()">MENU</div>
+      <div class="cap-btn" onclick="goHome()">HOME</div>
+      <div class="cap-btn" onclick="goBack()">
+        <img src="Vending/res/drawable-hdpi/ic_ab_back.png" onerror="this.outerHTML='<span>BACK</span>'" />
+      </div>
+      <div class="cap-btn" onclick="toggleSearch()">SEARCH</div>
+    </div>
+  </div>
+
+  <script>
+    const STAR_ON = "Vending/res/drawable-hdpi/btn_rating_star_on_normal_market.png";
+    const STAR_OFF = "Vending/res/drawable-hdpi/btn_rating_star_off_normal_market.png";
+
+    const APPS = [
+      {
+        id: "angry-birds",
+        title: "Angry Birds",
+        dev: "Rovio Mobile Ltd.",
+        category: "games",
+        rating: 5,
+        size: "14.2 MB",
+        version: "1.4.2",
+        color: "linear-gradient(135deg, #e52d27, #b31217)",
+        emoji: "🐦",
+        desc: "Use the unique powers of the Angry Birds to destroy the greedy pigs' fortresses! Features 195 levels of physics-based demolition.",
+        perms: ["Full Internet access", "Modify/delete SD card contents", "Prevent device from sleeping"],
+        reviews: [
+          { user: "DroidUser2010", stars: 5, text: "Runs super smooth on my Galaxy Tab! Best game on Market." },
+          { user: "AlexK", stars: 5, text: "Addicting! Can't stop trying to get 3 stars on every stage." }
+        ]
+      },
+      {
+        id: "doodle-jump",
+        title: "Doodle Jump",
+        dev: "Lima Sky",
+        category: "games",
+        rating: 5,
+        size: "7.8 MB",
+        version: "1.0.5",
+        color: "linear-gradient(135deg, #8dc63f, #558b2f)",
+        emoji: "👾",
+        desc: "Jump up, up, up! Tilt your device left or right to guide Doodle the Doodler up a sheet of graph paper while avoiding black holes and UFOs.",
+        perms: ["Full Internet access", "View network state", "Read phone state and identity"],
+        reviews: [
+          { user: "SarahM", stars: 5, text: "Classic time killer. Tilt controls work great." }
+        ]
+      },
+      {
+        id: "fruit-ninja",
+        title: "Fruit Ninja",
+        dev: "Halfbrick Studios",
+        category: "games",
+        rating: 5,
+        size: "18.6 MB",
+        version: "1.5.4",
+        color: "linear-gradient(135deg, #ff9800, #e65100)",
+        emoji: "🍉",
+        desc: "Swipe your finger across the screen to deliciously slash and splatter fruit like a true ninja warrior. Watch out for bombs!",
+        perms: ["Full Internet access", "Modify/delete SD card contents"],
+        reviews: [
+          { user: "NinjaFan", stars: 5, text: "Looks awesome on a 7-inch screen!" }
+        ]
+      },
+      {
+        id: "paper-toss",
+        title: "Paper Toss",
+        dev: "Backflip Studios",
+        category: "games",
+        rating: 4,
+        size: "9.1 MB",
+        version: "1.0.8",
+        color: "linear-gradient(135deg, #607d8b, #37474f)",
+        emoji: "🗑️",
+        desc: "Flick a crumpled ball of paper into an office trash can while accounting for varying wind speeds from the desk fan.",
+        perms: ["Full Internet access", "View Wi-Fi state"],
+        reviews: [
+          { user: "OfficeGuy", stars: 4, text: "Simple and fun when bored in class." }
+        ]
+      },
+      {
+        id: "shazam",
+        title: "Shazam",
+        dev: "Shazam Entertainment Ltd.",
+        category: "apps",
+        rating: 5,
+        size: "4.5 MB",
+        version: "2.4.1",
+        color: "linear-gradient(135deg, #0288d1, #01579b)",
+        emoji: "🎵",
+        desc: "Identify any song playing around you in seconds! Tag music, view lyrics, and watch YouTube videos directly from your tags.",
+        perms: ["Record audio", "Full Internet access", "Fine (GPS) location"],
+        reviews: [
+          { user: "MusicLover", stars: 5, text: "Magic! Identified an obscure radio track instantly." }
+        ]
+      },
+      {
+        id: "talking-tom",
+        title: "Talking Tom Cat",
+        dev: "Outfit7",
+        category: "games",
+        rating: 4,
+        size: "16.4 MB",
+        version: "1.2.1",
+        color: "linear-gradient(135deg, #9e9e9e, #424242)",
+        emoji: "🐱",
+        desc: "Tom is your pet cat that responds to your touch and repeats everything you say with a funny voice!",
+        perms: ["Record audio", "Modify/delete SD card contents", "Full Internet access"],
+        reviews: [
+          { user: "KidGamer", stars: 5, text: "Hilarious!! Make him drink milk." }
+        ]
+      },
+      {
+        id: "quadrant",
+        title: "Quadrant Standard Edition",
+        dev: "Aurora Softworks",
+        category: "apps",
+        rating: 4,
+        size: "1.9 MB",
+        version: "1.1.6",
+        color: "linear-gradient(135deg, #43a047, #1b5e20)",
+        emoji: "📊",
+        desc: "Benchmark your Android device's CPU, memory, I/O and 2D/3D OpenGL graphics performance and compare scores.",
+        perms: ["Full Internet access", "System tools"],
+        reviews: [
+          { user: "RootedTab", stars: 5, text: "Got 1950 score after lagfix!" }
+        ]
+      },
+      {
+        id: "docs-to-go",
+        title: "Documents To Go 3.0",
+        dev: "DataViz, Inc.",
+        category: "apps",
+        rating: 4,
+        size: "6.3 MB",
+        version: "3.001",
+        color: "linear-gradient(135deg, #1976d2, #0d47a1)",
+        emoji: "📄",
+        desc: "View native Microsoft Word, Excel, PowerPoint, and Adobe PDF files and attachments right on your Android tablet or phone.",
+        perms: ["Modify/delete SD card contents", "Full Internet access"],
+        reviews: [
+          { user: "StudentUK", stars: 4, text: "Essential productivity app for Android 2.2." }
+        ]
+      }
+    ];
+
+    let installedIds = new Set(["shazam"]);
+    let activeTab = "all";
+    let searchQuery = "";
+    let navStack = [{ view: "home" }];
+    let downloads = [];
+
+    function updateClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      document.getElementById("clock").textContent = hh + ":" + mm;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function renderStars(count) {
+      let html = '<div class="stars">';
+      for (let i = 1; i <= 5; i++) {
+        const src = i <= count ? STAR_ON : STAR_OFF;
+        const fallback = i <= count ? "★" : "☆";
+        html += '<img src="' + src + '" onerror="this.outerHTML=\'<span style=\\\'color:#7cb305;font-size:13px;\\\'>' + fallback + '</span>\'" />';
+      }
+      html += '</div>';
+      return html;
+    }
+
+    function render() {
+      const current = navStack[navStack.length - 1];
+      const container = document.getElementById("content");
+      const headerTitle = document.getElementById("header-title");
+
+      if (current.view === "home") {
+        headerTitle.textContent = "Market";
+        let filtered = APPS.filter(function(a) {
+          if (activeTab === "apps" && a.category !== "apps") return false;
+          if (activeTab === "games" && a.category !== "games") return false;
+          if (activeTab === "myapps" && !installedIds.has(a.id)) return false;
+          if (searchQuery && a.title.toLowerCase().indexOf(searchQuery.toLowerCase()) === -1 && a.dev.toLowerCase().indexOf(searchQuery.toLowerCase()) === -1) return false;
+          return true;
+        });
+
+        let html = "";
+        if (!searchQuery && activeTab !== "myapps") {
+          html += '<div class="featured-carousel">' +
+            '<div class="promo-card side" onclick="openDetails(\'fruit-ninja\')">' +
+              '<div class="promo-bg" style="background:linear-gradient(135deg,#ff9800,#b71c1c);">' +
+                '<span class="promo-tag">Staff Pick</span><span>Fruit Ninja</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="promo-card center" onclick="openDetails(\'angry-birds\')">' +
+              '<div class="promo-bg" style="background:linear-gradient(135deg,#d32f2f,#4a0000);">' +
+                '<span class="promo-tag">Featured Game</span><span style="font-size:17px;">Angry Birds</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="promo-card side" onclick="openDetails(\'doodle-jump\')">' +
+              '<div class="promo-bg" style="background:linear-gradient(135deg,#689f38,#1b5e20);">' +
+                '<span class="promo-tag">Top Free</span><span>Doodle Jump</span>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }
+
+        html += '<div class="nav-grid">' +
+          '<div class="tactile-btn ' + (activeTab === 'apps' ? 'active' : '') + '" onclick="switchTab(\'apps\')">' +
+            '<img src="Vending/res/drawable-hdpi/ic_market_home_nav_apps.png" onerror="this.style.display=\'none\'" />' +
+            '<span>Apps</span>' +
+          '</div>' +
+          '<div class="tactile-btn ' + (activeTab === 'games' ? 'active' : '') + '" onclick="switchTab(\'games\')">' +
+            '<img src="Vending/res/drawable-hdpi/ic_market_home_nav_games.png" onerror="this.style.display=\'none\'" />' +
+            '<span>Games</span>' +
+          '</div>' +
+          '<div class="tactile-btn ' + (activeTab === 'myapps' ? 'active' : '') + '" onclick="switchTab(\'myapps\')">' +
+            '<img src="Vending/res/drawable-hdpi/ic_owned_apps.png" onerror="this.style.display=\'none\'" />' +
+            '<span>My Apps</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="section-bar">' +
+          '<span>' + (activeTab === 'myapps' ? 'Installed Applications' : (searchQuery ? 'Search Results' : 'Featured Free')) + '</span>' +
+          '<span>' + filtered.length + ' items</span>' +
+        '</div>';
+
+        if (filtered.length === 0) {
+          html += '<div style="padding:30px; text-align:center; color:#666;">No matching applications found.</div>';
+        } else {
+          filtered.forEach(function(app) {
+            const isInst = installedIds.has(app.id);
+            html += '<div class="app-row" onclick="openDetails(\'' + app.id + '\')">' +
+              '<div class="app-icon" style="background:' + app.color + ';">' + app.emoji + '</div>' +
+              '<div class="app-info">' +
+                '<div class="app-title">' + app.title + '</div>' +
+                '<div class="app-dev">' + app.dev + '</div>' +
+                renderStars(app.rating) +
+              '</div>' +
+              '<div class="app-price ' + (isInst ? 'installed' : '') + '">' + (isInst ? 'Installed' : 'FREE') + '</div>' +
+            '</div>';
+          });
+        }
+        container.innerHTML = html;
+      } else if (current.view === "details") {
+        const app = APPS.find(function(a) { return a.id === current.appId; });
+        headerTitle.textContent = app.title;
+        const isInst = installedIds.has(app.id);
+
+        let reviewsHtml = app.reviews.map(function(r) {
+          return '<div class="review-box">' +
+            '<div style="display:flex; justify-content:space-between; font-size:12px; font-weight:bold; margin-bottom:4px;">' +
+              '<span>' + r.user + '</span>' + renderStars(r.stars) +
+            '</div>' +
+            '<div style="font-size:13px; color:#333;">' + r.text + '</div>' +
+          '</div>';
+        }).join("");
+
+        let actionBtns = isInst
+          ? '<button class="btn-install" onclick="launchToast(\'Launching ' + app.title + '...\')">Open</button><button class="btn-secondary" onclick="uninstallApp(\'' + app.id + '\')">Uninstall</button>'
+          : '<button class="btn-install" onclick="openPermissions(\'' + app.id + '\')">Install (FREE)</button>';
+
+        container.innerHTML = '<div class="details-top">' +
+          '<div class="app-icon" style="width:64px; height:64px; font-size:34px; background:' + app.color + ';">' + app.emoji + '</div>' +
+          '<div class="app-info">' +
+            '<div class="app-title" style="font-size:19px;">' + app.title + '</div>' +
+            '<div class="app-dev">' + app.dev + '</div>' +
+            renderStars(app.rating) +
+            '<div style="font-size:11px; color:#777; margin-top:4px;">Version ' + app.version + ' • ' + app.size + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="details-actions">' + actionBtns + '</div>' +
+        '<div class="screenshots-strip">' +
+          '<div class="screenshot-box" style="background:' + app.color + ';">' +
+            '<span style="font-size:38px; margin-bottom:8px;">' + app.emoji + '</span>' +
+            '<span>' + app.title + '<br/>Gameplay Preview</span>' +
+          '</div>' +
+          '<div class="screenshot-box" style="background:#333;">' +
+            '<span style="color:#9be01e; font-size:15px;">HD Tablet Mode</span>' +
+            '<span style="font-weight:normal; margin-top:6px;">Optimized for 1024×600 Android 2.2</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="details-body">' +
+          '<div style="font-weight:bold; margin-bottom:6px; color:#444;">Description</div>' +
+          '<div>' + app.desc + '</div>' +
+          '<div style="font-weight:bold; margin-top:16px; color:#444;">User Comments</div>' +
+          reviewsHtml +
+        '</div>';
+      } else if (current.view === "permissions") {
+        const app = APPS.find(function(a) { return a.id === current.appId; });
+        headerTitle.textContent = "Permissions";
+        const permRows = app.perms.map(function(p) {
+          return '<div class="perm-item">' +
+            '<div class="perm-title">✓ ' + p + '</div>' +
+            '<div class="perm-desc">Allows ' + app.title + ' to access this device capability.</div>' +
+          '</div>';
+        }).join("");
+
+        container.innerHTML = '<div class="perm-header">Allow ' + app.title + ' to access:</div>' +
+          permRows +
+          '<div class="details-actions" style="margin-top:10px;">' +
+            '<button class="btn-install" onclick="startInstall(\'' + app.id + '\')">OK</button>' +
+            '<button class="btn-secondary" onclick="goBack()">Cancel</button>' +
+          '</div>';
+      }
+      container.scrollTop = 0;
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      navStack = [{ view: "home" }];
+      render();
+    }
+
+    function goHome() {
+      activeTab = "all";
+      searchQuery = "";
+      document.getElementById("search-input").value = "";
+      document.getElementById("search-bar").classList.remove("active");
+      navStack = [{ view: "home" }];
+      render();
+    }
+
+    function goBack() {
+      if (document.getElementById("notif-shade").classList.contains("open")) {
+        toggleShade();
+        return;
+      }
+      if (navStack.length > 1) {
+        navStack.pop();
+        render();
+      } else if (activeTab !== "all" || searchQuery) {
+        goHome();
+      }
+    }
+
+    function openDetails(appId) {
+      navStack.push({ view: "details", appId: appId });
+      render();
+    }
+
+    function openPermissions(appId) {
+      navStack.push({ view: "permissions", appId: appId });
+      render();
+    }
+
+    function toggleSearch() {
+      const bar = document.getElementById("search-bar");
+      bar.classList.toggle("active");
+      if (bar.classList.contains("active")) {
+        document.getElementById("search-input").focus();
+      }
+    }
+
+    function handleSearch(val) {
+      searchQuery = val;
+      if (navStack[navStack.length - 1].view !== "home") {
+        navStack = [{ view: "home" }];
+      }
+      render();
+    }
+
+    function clearSearch() {
+      searchQuery = "";
+      document.getElementById("search-input").value = "";
+      document.getElementById("search-bar").classList.remove("active");
+      render();
+    }
+
+    function toggleShade() {
+      document.getElementById("notif-shade").classList.toggle("open");
+    }
+
+    function startInstall(appId) {
+      const app = APPS.find(function(a) { return a.id === appId; });
+      navStack.pop();
+      render();
+
+      const dlIcon = document.getElementById("status-dl-icon");
+      const ticker = document.getElementById("status-ticker");
+      dlIcon.style.display = "inline";
+      ticker.textContent = "Downloading " + app.title + "...";
+
+      const dlItem = { id: Date.now(), title: app.title, progress: 0, done: false };
+      downloads.unshift(dlItem);
+      renderNotifications();
+      document.getElementById("notif-shade").classList.add("open");
+
+      const interval = setInterval(function() {
+        dlItem.progress += 20;
+        if (dlItem.progress >= 100) {
+          dlItem.progress = 100;
+          dlItem.done = true;
+          clearInterval(interval);
+          installedIds.add(app.id);
+          ticker.textContent = app.title + " successfully installed.";
+          render();
+          setTimeout(function() {
+            ticker.textContent = "Android Market";
+          }, 3000);
+        }
+        renderNotifications();
+      }, 350);
+    }
+
+    function uninstallApp(appId) {
+      installedIds.delete(appId);
+      render();
+    }
+
+    function renderNotifications() {
+      const list = document.getElementById("notif-list");
+      if (downloads.length === 0) {
+        list.innerHTML = '<div class="notif-item" style="color:#888;">No active downloads</div>';
+        return;
+      }
+      list.innerHTML = downloads.map(function(d) {
+        let progHtml = d.done ? '' : '<div class="progress-track"><div class="progress-bar" style="width:' + d.progress + '%;"></div></div>';
+        return '<div class="notif-item">' +
+          '<img src="Vending/res/drawable-hdpi/stat_sys_install_complete.png" style="width:22px;height:22px;" onerror="this.outerHTML=\'⬇️\'" />' +
+          '<div style="flex:1;">' +
+            '<div style="font-weight:bold;">' + d.title + '</div>' +
+            '<div style="font-size:11px; color:#aaa;">' + (d.done ? 'Successfully installed' : 'Downloading... ' + d.progress + '%') + '</div>' +
+            progHtml +
+          '</div>' +
+        '</div>';
+      }).join("");
+    }
+
+    function clearNotifications() {
+      downloads = downloads.filter(function(d) { return !d.done; });
+      renderNotifications();
+    }
+
+    function launchToast(msg) {
+      const ticker = document.getElementById("status-ticker");
+      ticker.textContent = msg;
+      setTimeout(function() { ticker.textContent = "Android Market"; }, 2500);
+    }
+
+    render();
+  </script>
+</body>
+</html>
